@@ -7,6 +7,7 @@ import numpy as np
 
 
 from sklearn.model_selection import train_test_split
+from sklearn.model_selection import StratifiedShuffleSplit
 from zlib import crc32
 
 def is_id_in_test_set(identifier, test_ratio):
@@ -36,6 +37,7 @@ def load_housing_data():
 
 housing = load_housing_data()
 
+"""
 # extra code – the next 5 lines define the default font sizes
 plt.rc('font', size=14)
 plt.rc('axes', labelsize=14, titlesize=14)
@@ -45,9 +47,26 @@ plt.rc('ytick', labelsize=10)
 
 housing.hist(bins=50, figsize=(12, 8))
 plt.show()
+"""
 
 housing_with_id = housing.reset_index()  # adds an `index` column
 train_set, test_set = split_data_with_id_hash(housing_with_id, 0.2, "index")
 
 housing_with_id["id"] = housing["longitude"] * 1000 + housing["latitude"]
-train_set, test_set = train_test_split(housing, test_size=-0.2, random_state=42)
+train_set, test_set = train_test_split(housing, test_size=0.2, random_state=42)
+
+# stratified sampling
+housing["income_cat"] = pd.cut(housing["median_income"], bins=[0.,1.5,3.0,4.5,6., np.inf], labels = [1,2,3,4,5])
+housing["income_cat"].value_counts().sort_index().plot.bar(rot=0, grid=True)
+plt.xlabel("Income category")
+plt.ylabel("Number of districts")
+plt.show()
+
+splitter = StratifiedShuffleSplit(n_splits=10, test_size=0.2, random_state=42)
+strat_splits = []
+for train_index, test_index in splitter.split(housing, housing["income_cat"]):
+    strat_train_set_n = housing.iloc[train_index]
+    strat_test_set_n = housing.iloc[test_index]
+    strat_splits.append([strat_train_set_n, strat_test_set_n])
+strat_train_set, strat_test_set = strat_splits[0]
+print(strat_splits)

@@ -7,7 +7,12 @@ import numpy as np
 
 
 from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import OneHotEncoder
 from sklearn.model_selection import StratifiedShuffleSplit
+from sklearn.preprocessing import OrdinalEncoder
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import MinMaxScaler
+from sklearn.preprocessing import StandardScaler
 from zlib import crc32
 
 def is_id_in_test_set(identifier, test_ratio):
@@ -69,4 +74,42 @@ for train_index, test_index in splitter.split(housing, housing["income_cat"]):
     strat_test_set_n = housing.iloc[test_index]
     strat_splits.append([strat_train_set_n, strat_test_set_n])
 strat_train_set, strat_test_set = strat_splits[0]
-print(strat_splits)
+
+"""
+housing = strat_train_set.copy()
+housing.plot(alpha=0.2, kind="scatter", x="longitude", y="latitude", grid=True,
+             s=housing["population"] / 100, label="population",
+             c="median_house_value", cmap="jet", colorbar=True,
+             legend=True, sharex=False, figsize=(10,7))
+plt.show()
+
+corr_matrix = housing.corr(numeric_only=True)
+print(corr_matrix["median_house_value"].sort_values(ascending=False))
+"""
+housing = strat_train_set.drop("median_house_value", axis=1)
+housing_labels = strat_train_set["median_house_value"].copy()
+imputer = SimpleImputer(strategy="median")
+housing_num = housing.select_dtypes(include=[np.number])
+imputer.fit(housing_num)
+
+X = imputer.transform(housing_num)
+housing_cat = housing[["ocean_proximity"]]
+print(housing_cat.head(8))
+
+ordinal_encoder = OrdinalEncoder()
+housing_cat_encoded = ordinal_encoder.fit_transform(housing_cat)
+print(housing_cat_encoded[:8])
+print(ordinal_encoder.categories_)
+
+cat_encoder = OneHotEncoder()
+housing_cat_1hot = cat_encoder.fit_transform(housing_cat)
+print("test")
+print(cat_encoder.categories_)
+
+# Normalization
+min_max_scaler = MinMaxScaler(feature_range=(-1, 1))
+housing_num_min_max_scaled = min_max_scaler.fit_transform(housing_num)
+
+# Standardization
+std_scaler = StandardScaler()
+housing_num_std_scaled = std_scaler.fit_transform(housing_num)
